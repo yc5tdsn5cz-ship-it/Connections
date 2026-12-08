@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connections Daily — 5 Difficulty Tiers</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Newsreader (NYT Editorial Serif) & Libre Franklin / Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --tile-bg: #efefe6;
+      --tile-hover: #e5e5da;
+      --tile-selected: #5a594e;
+      --text-primary: #121212;
+      --tier-yellow: #f9df6d;
+      --tier-green: #a0c35a;
+      --tier-blue: #b0c4ef;
+      --tier-purple: #ba81c5;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .editorial-title {
+      font-family: 'Newsreader', Georgia, serif;
+      letter-spacing: -0.02em;
+    }
+
+    /* Tile Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes hop {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-9px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes toastFade {
+      0% { opacity: 0; transform: translate(-50%, -8px); }
+      12% { opacity: 1; transform: translate(-50%, 0); }
+      85% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -6px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .animate-hop {
+      animation: hop 0.36s ease-in-out;
+    }
+
+    .animate-banner {
+      animation: popIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .toast-active {
+      animation: toastFade 2.1s ease forwards;
+    }
+
+    .word-tile {
+      background-color: var(--tile-bg);
+      color: #121212;
+      transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+    }
+
+    .word-tile:hover:not(.selected) {
+      background-color: var(--tile-hover);
+    }
+
+    .word-tile:active {
+      transform: scale(0.96);
+    }
+
+    .word-tile.selected {
+      background-color: var(--tile-selected);
+      color: #ffffff;
+    }
+
+    /* Tier colors */
+    .tier-0 { background-color: var(--tier-yellow); }
+    .tier-1 { background-color: var(--tier-green); }
+    .tier-2 { background-color: var(--tier-blue); }
+    .tier-3 { background-color: var(--tier-purple); }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d4d4cc;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
+    <div id="toast-inner" class="bg-[#121212] text-white text-sm font-semibold px-4 py-2.5 rounded-md shadow-lg tracking-wide">
+      One away...
+    </div>
+  </div>
+
+  <!-- Top Editorial Header -->
+  <header class="w-full border-b border-neutral-200 bg-white sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="editorial-title text-2xl sm:text-3xl font-bold text-[#121212]">Connections</h1>
+        <span id="header-date" class="text-xs sm:text-sm text-neutral-500 font-medium"></span>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Stats / Results Button -->
+        <button id="btn-results" title="View Results" class="p-2 rounded-full hover:bg-neutral-100 text-neutral-700 transition" aria-label="View Results">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </button>
+
+        <!-- Help Modal Button -->
+        <button id="btn-help" title="How to Play & Difficulty Guide" class="p-2 rounded-full hover:bg-neutral-100 text-neutral-700 transition" aria-label="Help">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Difficulty Selector Bar (1 to 5) -->
+    <div class="bg-[#fafaf7] border-t border-neutral-200/80">
+      <div class="max-w-3xl mx-auto px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <!-- 5 Difficulty Tabs -->
+        <div class="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0" role="tablist" aria-label="Puzzle Difficulty">
+          <button data-diff="1" class="diff-tab px-2.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+            <span>1/5</span><span class="hidden md:inline">Breeze</span>
+          </button>
+          <button data-diff="2" class="diff-tab px-2.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+            <span>2/5</span><span class="hidden md:inline">NYT Light</span>
+          </button>
+          <button data-diff="3" class="diff-tab px-2.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+            <span>3/5</span><span class="hidden md:inline">NYT Classic</span>
+          </button>
+          <button data-diff="4" class="diff-tab px-2.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+            <span>4/5</span><span class="hidden md:inline">Tricky</span>
+          </button>
+          <button data-diff="5" class="diff-tab px-2.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+            <span>5/5</span><span class="hidden md:inline">Diabolical</span>
+          </button>
+        </div>
+
+        <!-- Daily / New Puzzle Controls -->
+        <div class="flex items-center justify-between sm:justify-end gap-1.5 text-xs">
+          <span id="puzzle-badge" class="px-2 py-1 rounded bg-neutral-200/70 text-neutral-700 font-medium">
+            Daily #1
+          </span>
+          <button id="btn-new-random" class="px-2.5 py-1 rounded-full border border-neutral-300 bg-white hover:bg-neutral-100 font-medium text-neutral-800 transition flex items-center gap-1" title="Load another puzzle at this difficulty">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Next Board</span>
+          </button>
+          <button id="btn-ai-gen" class="px-2.5 py-1 rounded-full bg-[#121212] hover:bg-neutral-800 text-white font-medium transition flex items-center gap-1" title="Generate a brand-new AI puzzle calibrated to this difficulty">
+            <span id="ai-spinner" class="hidden w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <svg id="ai-sparkle" class="w-3.5 h-3.5 text-[#f9df6d]" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+            <span>AI Fresh</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Game Container -->
+  <main class="w-full max-w-[624px] mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1 flex flex-col justify-center">
+    <!-- Difficulty Descriptor Subtitle -->
+    <div class="text-center mb-3 sm:mb-4">
+      <p class="text-sm sm:text-base font-medium text-neutral-800">Create four groups of four!</p>
+      <p id="diff-description" class="text-xs text-neutral-500 mt-0.5">
+        Difficulty 3/5 (Classic NYT Standard): Clever wordplay, subtle overlaps & a tricky Purple set.
+      </p>
+    </div>
+
+    <!-- Solved Categories Stack -->
+    <div id="solved-container" class="flex flex-col gap-2 mb-2"></div>
+
+    <!-- 4x4 Tile Grid -->
+    <div id="grid-container" class="grid grid-cols-4 gap-2 w-full"></div>
+
+    <!-- Mistakes Remaining Indicator -->
+    <div id="mistakes-bar" class="flex items-center justify-center gap-2.5 my-5 text-sm text-neutral-700 font-medium">
+      <span>Mistakes remaining:</span>
+      <div id="mistakes-dots" class="flex items-center gap-2">
+        <span class="w-3.5 h-3.5 rounded-full bg-[#5a594e] transition-all duration-300"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-[#5a594e] transition-all duration-300"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-[#5a594e] transition-all duration-300"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-[#5a594e] transition-all duration-300"></span>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div id="controls-bar" class="flex items-center justify-center gap-2.5 sm:gap-3">
+      <button id="btn-shuffle" class="px-5 py-2.5 rounded-full border border-[#121212] text-sm font-semibold text-[#121212] hover:bg-neutral-100 active:scale-95 transition">
+        Shuffle
+      </button>
+      <button id="btn-deselect" disabled class="px-5 py-2.5 rounded-full border border-neutral-300 text-sm font-semibold text-neutral-400 disabled:cursor-not-allowed transition">
+        Deselect All
+      </button>
+      <button id="btn-submit" disabled class="px-6 py-2.5 rounded-full border border-neutral-300 text-sm font-semibold text-neutral-400 disabled:cursor-not-allowed transition">
+        Submit
+      </button>
+    </div>
+
+    <!-- Post-Game View Results CTA (shown after game ends) -->
+    <div id="postgame-bar" class="hidden flex-col items-center gap-3 mt-4">
+      <div class="flex items-center gap-2.5">
+        <button id="btn-open-summary" class="px-6 py-2.5 rounded-full bg-[#121212] text-white text-sm font-semibold hover:bg-neutral-800 transition">
+          View Results & Share
+        </button>
+        <button id="btn-play-next-diff" class="px-5 py-2.5 rounded-full border border-[#121212] text-sm font-semibold hover:bg-neutral-100 transition">
+          Try Harder Level →
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full py-3 px-4 border-t border-neutral-100 text-center text-xs text-neutral-400">
+    New daily puzzles unlock every midnight across all 5 difficulty levels • Inspired by NYT Connections
+  </footer>
+
+  <!-- End-of-Game Summary Modal -->
+  <div id="modal-results" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-banner">
+      <button id="close-results" class="absolute top-4 right-4 p-1.5 rounded-full hover:bg-neutral-100 text-neutral-500" aria-label="Close">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="text-center">
+        <h2 id="result-headline" class="editorial-title text-3xl font-bold text-[#121212]">Splendid!</h2>
+        <p id="result-subline" class="text-xs text-neutral-500 mt-1">Connections Daily • Difficulty 3/5</p>
+
+        <!-- Emoji Guess Grid -->
+        <div id="emoji-grid" class="my-5 flex flex-col items-center gap-1 text-2xl leading-none tracking-widest select-all"></div>
+
+        <!-- Mini Stats Row -->
+        <div class="grid grid-cols-3 gap-2 bg-[#fafaf7] border border-neutral-200/80 rounded-xl p-3 mb-5">
+          <div>
+            <div id="stat-played" class="text-xl font-bold text-[#121212]">0</div>
+            <div class="text-[11px] text-neutral-500 uppercase tracking-wider">Played</div>
+          </div>
+          <div>
+            <div id="stat-winpct" class="text-xl font-bold text-[#121212]">0%</div>
+            <div class="text-[11px] text-neutral-500 uppercase tracking-wider">Win %</div>
+          </div>
+          <div>
+            <div id="stat-streak" class="text-xl font-bold text-[#121212]">0</div>
+            <div class="text-[11px] text-neutral-500 uppercase tracking-wider">Streak</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+          <button id="btn-share" class="flex-1 py-3 px-5 rounded-full bg-[#121212] hover:bg-neutral-800 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+            <span>Share Your Results</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+          </button>
+          <button id="btn-modal-next" class="py-3 px-5 rounded-full border border-neutral-300 hover:bg-neutral-100 font-semibold text-sm text-neutral-800 transition">
+            Next Board
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help & Difficulty Calibration Modal -->
+  <div id="modal-help" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto animate-banner">
+      <button id="close-help" class="absolute top-4 right-4 p-1.5 rounded-full hover:bg-neutral-100 text-neutral-500" aria-label="Close">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <h2 class="editorial-title text-2xl font-bold text-[#121212] mb-2">How to Play</h2>
+      <p class="text-sm text-neutral-700 mb-3">
+        Find groups of four items that share something in common. Select four words and tap <strong>Submit</strong> to check if your guess is correct.
+      </p>
+      <ul class="text-xs text-neutral-600 space-y-1.5 mb-4 list-disc pl-4">
+        <li>Find the groups without making <strong>4 mistakes</strong>.</li>
+        <li>Category examples: <em>FISH: Bass, Flounder, Salmon, Trout</em> or <em>___ BALL: Curve, Eight, Foot, Meat</em>.</li>
+        <li>Categories are color-coded by relative difficulty within each board:</li>
+      </ul>
+
+      <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold mb-5">
+        <div class="tier-0 px-3 py-2 rounded-lg flex items-center justify-between">
+          <span>Yellow</span><span class="font-normal">Straightforward</span>
+        </div>
+        <div class="tier-1 px-3 py-2 rounded-lg flex items-center justify-between">
+          <span>Green</span><span class="font-normal">Medium-Easy</span>
+        </div>
+        <div class="tier-2 px-3 py-2 rounded-lg flex items-center justify-between">
+          <span>Blue</span><span class="font-normal">Lateral / Trivia</span>
+        </div>
+        <div class="tier-3 px-3 py-2 rounded-lg flex items-center justify-between">
+          <span>Purple</span><span class="font-normal">Wordplay / Tricky</span>
+        </div>
+      </div>
+
+      <h3 class="font-bold text-sm text-[#121212] mb-2">5 Daily Difficulty Levels (NYT Scale)</h3>
+      <div class="space-y-2 text-xs text-neutral-700">
+        <div class="p-2.5 rounded-lg bg-neutral-50 border border-neutral-200/70">
+          <strong class="text-[#121212]">1/5 — Breeze:</strong> Crisp semantic sets with minimal overlap. Great warm-up.
+        </div>
+        <div class="p-2.5 rounded-lg bg-neutral-50 border border-neutral-200/70">
+          <strong class="text-[#121212]">2/5 — NYT Light:</strong> Classic accessible NYT boards with 1–2 gentle red herrings.
+        </div>
+        <div class="p-2.5 rounded-lg bg-neutral-50 border border-neutral-200/70">
+          <strong class="text-[#121212]">3/5 — NYT Classic:</strong> Signature NYT balance—5-word overlap traps, polysemy, and clever Purple wordplay.
+        </div>
+        <div class="p-2.5 rounded-lg bg-neutral-50 border border-neutral-200/70">
+          <strong class="text-[#121212]">4/5 — Tricky:</strong> Heavy cross-category misdirection where multiple words fit two groups.
+        </div>
+        <div class="p-2.5 rounded-lg bg-neutral-50 border border-neutral-200/70">
+          <strong class="text-[#121212]">5/5 — Diabolical:</strong> Peak NYT 5/5 & <em>Only Connect</em> style—hidden prefixes, silent letters, homophones, and devious double meanings.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * CURATED NYT-AUTHENTIC PUZZLE BANK ACROSS DIFFICULTIES 1 TO 5
+     * ============================================================================
+     * Crafted using authentic NYT Connections phrasing (ALL CAPS, ___ fill-in-the-blank,
+     * classic 5-word overlap traps, double meanings, homophones, and lateral wordplay).
+     * Each puzzle contains 4 tiers (0: Yellow, 1: Green, 2: Blue, 3: Purple) x 4 unique words.
+     */
+    const PUZZLE_BANK = {
+      1: [
+        {
+          id: "d1-1",
+          categories: [
+            { tier: 0, title: "CITRUS FRUITS", words: ["LEMON", "LIME", "ORANGE", "GRAPEFRUIT"] },
+            { tier: 1, title: "THINGS IN A WALLET", words: ["CASH", "ID", "RECEIPT", "CREDIT CARD"] },
+            { tier: 2, title: "CARD GAMES", words: ["POKER", "BRIDGE", "HEARTS", "SPADES"] },
+            { tier: 3, title: "___ CAKE", words: ["CUP", "PAN", "CHEESE", "BIRTHDAY"] }
+          ]
+        },
+        {
+          id: "d1-2",
+          categories: [
+            { tier: 0, title: "KITCHEN APPLIANCES", words: ["TOASTER", "BLENDER", "OVEN", "MICROWAVE"] },
+            { tier: 1, title: "WEATHER PHENOMENA", words: ["RAIN", "SNOW", "HAIL", "SLEET"] },
+            { tier: 2, title: "OLYMPIC SPORTS", words: ["FENCING", "ROWING", "ARCHERY", "DIVING"] },
+            { tier: 3, title: "___ BOARD", words: ["SKATE", "SURF", "CHALK", "KEY"] }
+          ]
+        },
+        {
+          id: "d1-3",
+          categories: [
+            { tier: 0, title: "BREAKFAST FOODS", words: ["WAFFLE", "BACON", "OMELET", "OATMEAL"] },
+            { tier: 1, title: "SHADES OF BLUE", words: ["NAVY", "TEAL", "COBALT", "SKY"] },
+            { tier: 2, title: "MUSICAL INSTRUMENTS", words: ["CELLO", "FLUTE", "TRUMPET", "HARP"] },
+            { tier: 3, title: "___ HOUSE", words: ["TREE", "GREEN", "LIGHT", "DOG"] }
+          ]
+        },
+        {
+          id: "d1-4",
+          categories: [
+            { tier: 0, title: "FOOTWEAR", words: ["SNEAKER", "BOOT", "SANDAL", "SLIPPER"] },
+            { tier: 1, title: "PLANETS", words: ["MARS", "VENUS", "SATURN", "NEPTUNE"] },
+            { tier: 2, title: "FABRICS", words: ["DENIM", "SILK", "VELVET", "LINEN"] },
+            { tier: 3, title: "SUN ___", words: ["FLOWER", "GLASSES", "BURN", "SET"] }
+          ]
+        },
+        {
+          id: "d1-5",
+          categories: [
+            { tier: 0, title: "HERBS & SPICES", words: ["BASIL", "THYME", "OREGANO", "CINNAMON"] },
+            { tier: 1, title: "PARTS OF A TREE", words: ["BRANCH", "TRUNK", "ROOT", "LEAF"] },
+            { tier: 2, title: "BOARD GAMES", words: ["CHESS", "CHECKERS", "MONOPOLY", "CLUE"] },
+            { tier: 3, title: "___ BALL", words: ["BASKET", "BASE", "FOOT", "SNOW"] }
+          ]
+        },
+        {
+          id: "d1-6",
+          categories: [
+            { tier: 0, title: "GEMS & JEWELS", words: ["RUBY", "EMERALD", "SAPPHIRE", "DIAMOND"] },
+            { tier: 1, title: "CAMPING GEAR", words: ["TENT", "LANTERN", "COMPASS", "SLEEPING BAG"] },
+            { tier: 2, title: "DANCE STYLES", words: ["SALSA", "TANGO", "WALTZ", "BALLET"] },
+            { tier: 3, title: "FIRE ___", words: ["PLACE", "WORKS", "TRUCK", "FLY"] }
+          ]
+        },
+        {
+          id: "d1-7",
+          categories: [
+            { tier: 0, title: "DAIRY PRODUCTS", words: ["BUTTER", "YOGURT", "CREAM", "CHEESE"] },
+            { tier: 1, title: "PUNCTUATION MARKS", words: ["COMMA", "PERIOD", "COLON", "HYPHEN"] },
+            { tier: 2, title: "OCEAN CREATURES", words: ["DOLPHIN", "OCTOPUS", "SHARK", "JELLYFISH"] },
+            { tier: 3, title: "___ BOOK", words: ["NOTE", "COOK", "TEXT", "COMIC"] }
+          ]
+        }
+      ],
+
+      2: [
+        {
+          id: "d2-1",
+          categories: [
+            { tier: 0, title: "SYNONYMS FOR 'QUICK'", words: ["FAST", "SWIFT", "RAPID", "BRISK"] },
+            { tier: 1, title: "PARTS OF A BOOK", words: ["SPINE", "COVER", "INDEX", "CHAPTER"] },
+            { tier: 2, title: "PASTA SHAPES", words: ["PENNE", "FUSILLI", "RIGATONI", "FARFALLE"] },
+            { tier: 3, title: "WORDS BEFORE 'BALL'", words: ["CURVE", "EIGHT", "MEAT", "ODD"] }
+          ]
+        },
+        {
+          id: "d2-2",
+          categories: [
+            { tier: 0, title: "THINGS THAT ARE STICKY", words: ["GLUE", "HONEY", "TAPE", "SYRUP"] },
+            { tier: 1, title: "COFFEE ORDERS", words: ["LATTE", "ESPRESSO", "MOCHA", "AMERICANO"] },
+            { tier: 2, title: "HOROSCOPE SIGNS", words: ["ARIES", "GEMINI", "LEO", "LIBRA"] },
+            { tier: 3, title: "___ RING", words: ["ONION", "MOOD", "BOXING", "KEY"] }
+          ]
+        },
+        {
+          id: "d2-3",
+          categories: [
+            { tier: 0, title: "FEELING TIRED", words: ["SLEEPY", "WEARY", "DRAINED", "BEAT"] },
+            { tier: 1, title: "THINGS WITH WINGS", words: ["AIRPLANE", "ANGEL", "BAT", "FAIRY"] },
+            { tier: 2, title: "POKER TERMS", words: ["FOLD", "BLUFF", "CALL", "RAISE"] },
+            { tier: 3, title: "BLACK ___", words: ["JACK", "SMITH", "MAIL", "BERRY"] }
+          ]
+        },
+        {
+          id: "d2-4",
+          categories: [
+            { tier: 0, title: "MAKE HAPPY", words: ["DELIGHT", "PLEASE", "THRILL", "CHARM"] },
+            { tier: 1, title: "THINGS IN A COURTROOM", words: ["GAVEL", "JURY", "BENCH", "WITNESS"] },
+            { tier: 2, title: "SHAKESPEARE PLAYS", words: ["HAMLET", "OTHELLO", "MACBETH", "TEMPEST"] },
+            { tier: 3, title: "___ LIGHT", words: ["FLASH", "SPOT", "MOON", "TRAFFIC"] }
+          ]
+        },
+        {
+          id: "d2-5",
+          categories: [
+            { tier: 0, title: "WAYS TO COOK EGGS", words: ["POACHED", "SCRAMBLED", "FRIED", "BOILED"] },
+            { tier: 1, title: "CAR PARTS", words: ["HOOD", "TRUNK", "BUMPER", "FENDER"] },
+            { tier: 2, title: "GREEK GODS", words: ["ZEUS", "APOLLO", "HERMES", "ARES"] },
+            { tier: 3, title: "___ CHIP", words: ["POTATO", "POKER", "CHOCOLATE", "BLUE"] }
+          ]
+        },
+        {
+          id: "d2-6",
+          categories: [
+            { tier: 0, title: "SMALL AMOUNT", words: ["TRACE", "HINT", "DASH", "PINCH"] },
+            { tier: 1, title: "THINGS WITH STRIPES", words: ["ZEBRA", "TIGER", "CANDY CANE", "BARCODE"] },
+            { tier: 2, title: "NEWSPAPER SECTIONS", words: ["SPORTS", "OPINION", "STYLE", "BUSINESS"] },
+            { tier: 3, title: "PAPER ___", words: ["CLIP", "WEIGHT", "BACK", "TRAIL"] }
+          ]
+        },
+        {
+          id: "d2-7",
+          categories: [
+            { tier: 0, title: "COMPLETELY", words: ["UTTERLY", "TOTALLY", "WHOLLY", "ENTIRELY"] },
+            { tier: 1, title: "DESSERT TOPPINGS", words: ["SPRINKLES", "FUDGE", "CARAMEL", "WHIPPED CREAM"] },
+            { tier: 2, title: "UNITS OF LENGTH", words: ["INCH", "YARD", "MILE", "LEAGUE"] },
+            { tier: 3, title: "___ LINE", words: ["PUNCH", "PICKUP", "FINISH", "CLOTHES"] }
+          ]
+        }
+      ],
+
+      3: [
+        {
+          id: "d3-1",
+          categories: [
+            { tier: 0, title: "EXCELLENT, SLANGILY", words: ["FIRE", "LIT", "SICK", "DOPE"] },
+            { tier: 1, title: "THINGS YOU CAN PITCH", words: ["TENT", "IDEA", "BASEBALL", "FIT"] },
+            { tier: 2, title: "SPONGEBOB CHARACTERS", words: ["SANDY", "PEARL", "PLANKTON", "GARY"] },
+            { tier: 3, title: "___ DROP", words: ["COUGH", "NAME", "MIC", "LEMON"] }
+          ]
+        },
+        {
+          id: "d3-2",
+          categories: [
+            { tier: 0, title: "PRODUCE A SOUND", words: ["RING", "CHIME", "TOLL", "PEAL"] },
+            { tier: 1, title: "THINGS THAT ARE ROUND", words: ["GLOBE", "COIN", "FULL MOON", "MARBLE"] },
+            { tier: 2, title: "BOXING WEIGHT CLASSES", words: ["FLY", "FEATHER", "HEAVY", "MIDDLE"] },
+            { tier: 3, title: "WORDS BEFORE 'OUT'", words: ["BURN", "CHILL", "WORK", "SELL"] }
+          ]
+        },
+        {
+          id: "d3-3",
+          categories: [
+            { tier: 0, title: "DECEIVE", words: ["FOOL", "TRICK", "DUPE", "CON"] },
+            { tier: 1, title: "THINGS WITH KEYS", words: ["PIANO", "LOCKSMITH", "KEYBOARD", "FLORIDA"] },
+            { tier: 2, title: "CLASSIC MONSTERS", words: ["MUMMY", "VAMPIRE", "WEREWOLF", "ZOMBIE"] },
+            { tier: 3, title: "HOMOPHONES OF NUMBERS", words: ["WON", "TOO", "FORE", "ATE"] }
+          ]
+        },
+        {
+          id: "d3-4",
+          categories: [
+            { tier: 0, title: "DISCARD", words: ["DUMP", "SCRAP", "TOSS", "JUNK"] },
+            { tier: 1, title: "SEEN ON A GOLF COURSE", words: ["GREEN", "BUNKER", "DRIVER", "IRON"] },
+            { tier: 2, title: "CHESS PIECES", words: ["BISHOP", "KNIGHT", "ROOK", "PAWN"] },
+            { tier: 3, title: "THINGS THAT CAN BE BROKEN", words: ["RECORD", "PROMISE", "HABIT", "NEWS"] }
+          ]
+        },
+        {
+          id: "d3-5",
+          categories: [
+            { tier: 0, title: "HESITATE", words: ["WAVER", "FALTER", "PAUSE", "STALL"] },
+            { tier: 1, title: "THINGS WITH TEETH", words: ["COMB", "SAW", "ZIPPER", "GEAR"] },
+            { tier: 2, title: "BEST PICTURE WINNERS", words: ["ROCKY", "TITANIC", "PARASITE", "GLADIATOR"] },
+            { tier: 3, title: "DOUBLE ___", words: ["DUTCH", "TAKE", "AGENT", "DOWN"] }
+          ]
+        },
+        {
+          id: "d3-6",
+          categories: [
+            { tier: 0, title: "INTENSE FEAR", words: ["PANIC", "TERROR", "DREAD", "FRIGHT"] },
+            { tier: 1, title: "THINGS ON A DESK", words: ["STAPLER", "LAMP", "BLOTTER", "MOUSE"] },
+            { tier: 2, title: "ROCK BANDS", words: ["QUEEN", "RUSH", "KISS", "CREAM"] },
+            { tier: 3, title: "___ CHEESE", words: ["STRING", "COTTAGE", "SAY", "BIG"] }
+          ]
+        },
+        {
+          id: "d3-7",
+          categories: [
+            { tier: 0, title: "CRITICIZE HARSHLY", words: ["ROAST", "SLAM", "BASH", "PAN"] },
+            { tier: 1, title: "COOKING VESSELS", words: ["POT", "SKILLET", "WOK", "DUTCH OVEN"] },
+            { tier: 2, title: "TYPES OF CLOUDS", words: ["CIRRUS", "CUMULUS", "STRATUS", "NIMBUS"] },
+            { tier: 3, title: "___ OF ARMS", words: ["COAT", "CALL", "BROTHERS", "SERGEANT"] }
+          ]
+        }
+      ],
+
+      4: [
+        {
+          id: "d4-1",
+          categories: [
+            { tier: 0, title: "SLANG FOR MONEY", words: ["BREAD", "DOUGH", "CHEDDAR", "MINT"] },
+            { tier: 1, title: "THINGS THAT CAN RUN", words: ["NOSE", "FRIDGE", "MASCARA", "CANDIDATE"] },
+            { tier: 2, title: "JAMES BOND ACTORS", words: ["CONNERY", "MOORE", "CRAIG", "BROSNAN"] },
+            { tier: 3, title: "PALINDROMES", words: ["LEVEL", "KAYAK", "RADAR", "CIVIC"] }
+          ]
+        },
+        {
+          id: "d4-2",
+          categories: [
+            { tier: 0, title: "BOTHER PERSISTENTLY", words: ["BUG", "NEEDLE", "BADGER", "HOUND"] },
+            { tier: 1, title: "THINGS WITH RINGS", words: ["SATURN", "CIRCUS", "TREE TRUNK", "BATHTUB"] },
+            { tier: 2, title: "CARDINAL DIRECTIONS IN SONG TITLES", words: ["NORTH", "SOUTH", "EAST", "WEST"] },
+            { tier: 3, title: "WORDS BEFORE 'WASH'", words: ["BRAIN", "CAR", "WHITE", "HOG"] }
+          ]
+        },
+        {
+          id: "d4-3",
+          categories: [
+            { tier: 0, title: "BRAWL", words: ["SCRAP", "ROW", "TUSSLE", "RUMBLE"] },
+            { tier: 1, title: "THINGS WITH A HEAD", words: ["LETTUCE", "COIN", "BEER", "NAIL"] },
+            { tier: 2, title: "PIXAR MOVIES", words: ["UP", "BRAVE", "COCO", "SOUL"] },
+            { tier: 3, title: "ANAGRAMS OF BODY PARTS", words: ["HIPS", "CHIN", "READ", "ELBOW"] }
+          ]
+        },
+        {
+          id: "d4-4",
+          categories: [
+            { tier: 0, title: "SMOOTH AND GLOSSY", words: ["SLICK", "SLEEK", "GLOSSY", "SATINY"] },
+            { tier: 1, title: "THINGS YOU CAN CATCH", words: ["COLD", "DRIFT", "BREAK", "TRAIN"] },
+            { tier: 2, title: "FAMOUS PAINTINGS, FAMILIARLY", words: ["SCREAM", "MONA LISA", "GUERNICA", "STARRY NIGHT"] },
+            { tier: 3, title: "___ JACK", words: ["CRACKER", "LUMBER", "UNION", "APPLE"] }
+          ]
+        },
+        {
+          id: "d4-5",
+          categories: [
+            { tier: 0, title: "STINGY", words: ["CHEAP", "TIGHT", "MEAN", "FRUGAL"] },
+            { tier: 1, title: "THINGS WITH A NECK", words: ["BOTTLE", "GUITAR", "SHIRT", "GIRAFFE"] },
+            { tier: 2, title: "ELEMENTS ON THE PERIODIC TABLE", words: ["LEAD", "TIN", "GOLD", "NEON"] },
+            { tier: 3, title: "WORDS ENDING IN SILENT LETTERS", words: ["DEBT", "LAMB", "GNOME", "PSALM"] }
+          ]
+        },
+        {
+          id: "d4-6",
+          categories: [
+            { tier: 0, title: "FLUSTER", words: ["RATTLE", "SHAKE", "THROW", "FAZE"] },
+            { tier: 1, title: "THINGS WITH A BRIDGE", words: ["NOSE", "VIOLIN", "SHIP", "DENTURES"] },
+            { tier: 2, title: "TAROT MAJOR ARCANA", words: ["FOOL", "HERMIT", "TOWER", "STAR"] },
+            { tier: 3, title: "COLD ___", words: ["TURKEY", "SHOULDER", "CASE", "SORE"] }
+          ]
+        },
+        {
+          id: "d4-7",
+          categories: [
+            { tier: 0, title: "DECLINE", words: ["DIP", "SLUMP", "TANK", "SLIDE"] },
+            { tier: 1, title: "THINGS WITH A TONGUE", words: ["SHOE", "BELL", "WAGON", "FLAME"] },
+            { tier: 2, title: "MUSICALS", words: ["CATS", "RENT", "WICKED", "HAIR"] },
+            { tier: 3, title: "HOMOPHONES OF GEMS", words: ["CARAT", "PEARL", "OPEL", "JADE"] }
+          ]
+        }
+      ],
+
+      5: [
+        {
+          id: "d5-1",
+          categories: [
+            { tier: 0, title: "THINGS THAT ARE 'PITCH' ___", words: ["BLACK", "DARK", "FORK", "PERFECT"] },
+            { tier: 1, title: "WHAT 'CROWN' MIGHT REFER TO", words: ["TOOTH", "MONARCHY", "HAT TOP", "CHESS PIECE"] },
+            { tier: 2, title: "WORDS THAT CHANGE MEANING WHEN CAPITALIZED", words: ["POLISH", "MARCH", "AUGUST", "TURKEY"] },
+            { tier: 3, title: "ANIMALS HIDDEN AT THE START OF WORDS", words: ["RAMBLING", "CROWBAR", "FOXHUNTER", "BEARABLE"] }
+          ]
+        },
+        {
+          id: "d5-2",
+          categories: [
+            { tier: 0, title: "SUDDEN OUTBURST", words: ["FIT", "SPASM", "BOLT", "JOLT"] },
+            { tier: 1, title: "THINGS WITH A 'BED'", words: ["RIVER", "FLOWER", "TRUCK", "OYSTER"] },
+            { tier: 2, title: "FIRST WORDS OF BOND FILMS", words: ["GOLD", "SKY", "CASINO", "QUANTUM"] },
+            { tier: 3, title: "BANDS MINUS A NUMBER", words: ["BLINK", "MAROON", "SUM", "MATCHBOX"] }
+          ]
+        },
+        {
+          id: "d5-3",
+          categories: [
+            { tier: 0, title: "AFFECT EMOTIONALLY", words: ["MOVE", "TOUCH", "STIR", "REACH"] },
+            { tier: 1, title: "THINGS YOU CAN 'DRAW'", words: ["BLANK", "CURTAIN", "SWORD", "CONCLUSION"] },
+            { tier: 2, title: "WORDS SOUNDING LIKE TWO LETTERS", words: ["ENVY", "ESSAY", "DECAY", "EMPTY"] },
+            { tier: 3, title: "___ OF THE ___", words: ["LUCK", "TOP", "APPLE", "HEART"] }
+          ]
+        },
+        {
+          id: "d5-4",
+          categories: [
+            { tier: 0, title: "FASTEN", words: ["BOLT", "LATCH", "RIVET", "STAPLE"] },
+            { tier: 1, title: "THINGS WITH A 'FACE'", words: ["CLOCK", "CLIFF", "PLAYING CARD", "CUBE"] },
+            { tier: 2, title: "SEVEN DEADLY SINS, ADJECTIVALLY", words: ["PROUD", "GREEDY", "ENVIOUS", "WRATHFUL"] },
+            { tier: 3, title: "WORDS BEFORE 'HAND'", words: ["SECOND", "UPPER", "FREE", "BACK"] }
+          ]
+        },
+        {
+          id: "d5-5",
+          categories: [
+            { tier: 0, title: "SHARP CRITICISM", words: ["BARB", "DIG", "JAB", "STING"] },
+            { tier: 1, title: "THINGS WITH 'LEGS'", words: ["JOURNEY", "TABLE", "PANTS", "RELAY"] },
+            { tier: 2, title: "NATO PHONETIC ALPHABET", words: ["ALPHA", "BRAVO", "TANGO", "ZULU"] },
+            { tier: 3, title: "STARTS OF PLANETS", words: ["MERC", "JUP", "NEPT", "URAN"] }
+          ]
+        },
+        {
+          id: "d5-6",
+          categories: [
+            { tier: 0, title: "CONCEAL", words: ["MASK", "VEIL", "CLOAK", "SCREEN"] },
+            { tier: 1, title: "THINGS YOU CAN 'STRIKE'", words: ["POSE", "DEAL", "CHORD", "MATCH"] },
+            { tier: 2, title: "CHESS OPENINGS", words: ["SICILIAN", "FRENCH", "ITALIAN", "ENGLISH"] },
+            { tier: 3, title: "WORDS AFTER 'DEAD'", words: ["LOCK", "PAN", "RINGER", "END"] }
+          ]
+        },
+        {
+          id: "d5-7",
+          categories: [
+            { tier: 0, title: "INTENSE RAGE", words: ["FURY", "IRE", "BILE", "SPLEEN"] },
+            { tier: 1, title: "THINGS WITH A 'TAIL'", words: ["COMET", "COAT", "COIN", "KITE"] },
+            { tier: 2, title: "HITCHCOCK THRILLERS", words: ["PSYCHO", "VERTIGO", "ROPE", "REBECCA"] },
+            { tier: 3, title: "___ BOX", words: ["SOAP", "JUKE", "SHADOW", "PANDORA'S"] }
+          ]
+        }
+      ]
+    };
+
+    const DIFFICULTY_META = {
+      1: {
+        name: "1/5 — Breeze",
+        desc: "Difficulty 1/5 (Breeze): Clear semantic sets & minimal overlap — a warm-up board."
+      },
+      2: {
+        name: "2/5 — NYT Light",
+        desc: "Difficulty 2/5 (NYT Light): Classic accessible NYT puzzle with 1–2 gentle red herrings."
+      },
+      3: {
+        name: "3/5 — NYT Classic",
+        desc: "Difficulty 3/5 (NYT Classic): Signature NYT balance — clever overlaps, polysemy & Purple wordplay."
+      },
+      4: {
+        name: "4/5 — Tricky",
+        desc: "Difficulty 4/5 (Tricky): Heavy cross-category traps where several words fit multiple sets."
+      },
+      5: {
+        name: "5/5 — Diabolical",
+        desc: "Difficulty 5/5 (Diabolical): Peak NYT 5/5 — deceptive wordplay, hidden patterns & misdirection."
+      }
+    };
+
+    const TIER_EMOJIS = ["🟨", "🟩", "🟦", "🟪"];
+
+    /**
+     * ============================================================================
+     * APPLICATION STATE & PERSISTENCE
+     * ============================================================================
+     */
+    const state = {
+      dateKey: getTodayDateKey(),
+      difficulty: 3,
+      boardVariant: 0, // 0 = Today's deterministic daily board; >0 = archive/AI boards
+      customPuzzles: {}, // keyed by `${dateKey}-d${diff}-v${variant}`
+      puzzle: null,
+      remainingWords: [],
+      selectedWords: [],
+      solvedTiers: [], // array of category objects in order solved
+      mistakesLeft: 4,
+      guessHistory: [], // array of arrays of tier indices [0,0,1,2]
+      status: "playing", // "playing" | "won" | "lost"
+      isGeneratingAI: false
+    };
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      return dateObj.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    // Deterministic hash from string for daily puzzle selection & initial shuffle
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function seededShuffle(array, seedStr) {
+      const arr = [...array];
+      let seed = hashString(seedStr);
+      for (let i = arr.length - 1; i > 0; i--) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const j = seed % (i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function getBoardStorageKey(dateKey = state.dateKey, diff = state.difficulty, variant = state.boardVariant) {
+      return `connections_daily_v1_${dateKey}_d${diff}_v${variant}`;
+    }
+
+    function getStatsStorageKey() {
+      return `connections_daily_stats_v1`;
+    }
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(getStatsStorageKey());
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { played: 0, won: 0, streak: 0, maxStreak: 0 };
+    }
+
+    function recordGameStat(didWin) {
+      const stats = loadStats();
+      stats.played += 1;
+      if (didWin) {
+        stats.won += 1;
+        stats.streak += 1;
+        stats.maxStreak = Math.max(stats.maxStreak, stats.streak);
+      } else {
+        stats.streak = 0;
+      }
+      try {
+        localStorage.setItem(getStatsStorageKey(), JSON.stringify(stats));
+      } catch (e) {}
+    }
+
+    function saveCurrentBoardState() {
+      try {
+        const payload = {
+          puzzle: state.puzzle,
+          remainingWords: state.remainingWords,
+          solvedTiers: state.solvedTiers,
+          mistakesLeft: state.mistakesLeft,
+          guessHistory: state.guessHistory,
+          status: state.status
+        };
+        localStorage.setItem(getBoardStorageKey(), JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    /**
+     * Selects or loads the puzzle for (dateKey, difficulty, boardVariant)
+     */
+    function loadPuzzleFor(difficulty, variant = 0) {
+      state.difficulty = difficulty;
+      state.boardVariant = variant;
+      state.selectedWords = [];
+
+      const storageKey = getBoardStorageKey(state.dateKey, difficulty, variant);
+      try {
+        const savedRaw = localStorage.getItem(storageKey);
+        if (savedRaw) {
+          const saved = JSON.parse(savedRaw);
+          if (saved && saved.puzzle && Array.isArray(saved.remainingWords)) {
+            state.puzzle = saved.puzzle;
+            state.remainingWords = saved.remainingWords;
+            state.solvedTiers = saved.solvedTiers || [];
+            state.mistakesLeft = typeof saved.mistakesLeft === "number" ? saved.mistakesLeft : 4;
+            state.guessHistory = saved.guessHistory || [];
+            state.status = saved.status || "playing";
+            renderAll();
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // Pick deterministic puzzle from bank using dateKey + difficulty + variant
+      const bank = PUZZLE_BANK[difficulty] || PUZZLE_BANK[3];
+      const seed = hashString(`${state.dateKey}-diff-${difficulty}`);
+      const index = (seed + variant) % bank.length;
+      const chosenPuzzle = JSON.parse(JSON.stringify(bank[index]));
+
+      // Flatten and deterministically shuffle initial 16 words
+      const allWords = chosenPuzzle.categories.flatMap(c => c.words.map(w => w.toUpperCase()));
+      state.puzzle = chosenPuzzle;
+      state.remainingWords = seededShuffle(allWords, `${storageKey}-init`);
+      state.solvedTiers = [];
+      state.mistakesLeft = 4;
+      state.guessHistory = [];
+      state.status = "playing";
+
+      saveCurrentBoardState();
+      renderAll();
+    }
+
+    /**
+     * ============================================================================
+     * GEMINI API INTEGRATION FOR ON-DEMAND FRESH PUZZLES (CALIBRATED 1 TO 5)
+     * ============================================================================
+     */
+    async function generateAIPuzzle() {
+      if (state.isGeneratingAI) return;
+      state.isGeneratingAI = true;
+      updateAILoadingUI(true);
+
+      const diff = state.difficulty;
+      const difficultyInstructions = {
+        1: "Difficulty 1/5 (Breeze): Very accessible, crisp semantic groups (e.g., types of fruit, kitchen tools, colors) with almost no overlap or trickery.",
+        2: "Difficulty 2/5 (NYT Light): Classic easy NYT Connections board. Clear groups plus 1 simple wordplay/fill-in-the-blank category and 1-2 gentle red herrings.",
+        3: "Difficulty 3/5 (NYT Classic Standard): Authentic mid-week NYT Connections feel. Include a 5-word overlap trap (where 5 words look like they fit a category, but one belongs elsewhere), double meanings, and a clever Purple wordplay category (e.g., ___ WORD, homophones, hidden words).",
+        4: "Difficulty 4/5 (NYT Tricky / Hard): Heavy misdirection across categories. Multiple words should have dual meanings so players fall for false groups of 4. Purple must be lateral wordplay (palindromes, anagrams, silent letters, homophones, or idioms).",
+        5: "Difficulty 5/5 (Diabolical / Only Connect Style): Maximum NYT 5/5 difficulty. Every category uses lateral thinking, polysemy, or stealth wordplay (e.g., words that change meaning when capitalized, hidden animals/numbers, bands minus a number, homophones of letters/gems). Heavily overlapping red herrings."
+      };
+
+      const prompt = `Create one brand-new, authentic New York Times Connections puzzle calibrated strictly to:
+${difficultyInstructions[diff]}
+
+CRITICAL RULES:
+1. Exactly 4 categories ordered by ascending difficulty within the puzzle:
+   - tier 0 (Yellow): Most straightforward
+   - tier 1 (Green): Medium-easy
+   - tier 2 (Blue): Lateral / cultural / tricky
+   - tier 3 (Purple): Most lateral / wordplay / fill-in-the-blank
+2. Each category must have an authentic NYT Connections title in ALL CAPS (concise, witty, using ___ for fill-in-the-blank, e.g., "THINGS THAT ARE 'SWEET'", "___ BOARD", "HOMOPHONES OF NUMBERS").
+3. Each category must have exactly 4 words/short phrases in ALL CAPS.
+4. All 16 words across the entire puzzle MUST BE 100% UNIQUE (no duplicates!).
+5. Make sure the puzzle is completely fresh, clever, and solvable with unambiguous logic.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              categories: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    tier: { type: "INTEGER" },
+                    title: { type: "STRING" },
+                    words: {
+                      type: "ARRAY",
+                      items: { type: "STRING" }
+                    }
+                  },
+                  required: ["tier", "title", "words"]
+                }
+              }
+            },
+            required: ["categories"]
+          }
+        }
+      };
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      let parsedPuzzle = null;
+      const delays = [1000, 2000, 4000];
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (attempt < delays.length) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            throw new Error("API unavailable");
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) {
+            const candidate = JSON.parse(rawText);
+            if (validatePuzzle(candidate)) {
+              parsedPuzzle = candidate;
+              break;
+            }
+          }
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          }
+        }
+      }
+
+      state.isGeneratingAI = false;
+      updateAILoadingUI(false);
+
+      if (parsedPuzzle) {
+        // Normalize uppercase and tier indices 0..3
+        parsedPuzzle.categories = parsedPuzzle.categories
+          .slice(0, 4)
+          .map((cat, idx) => ({
+            tier: idx,
+            title: String(cat.title).trim().toUpperCase(),
+            words: cat.words.slice(0, 4).map(w => String(w).trim().toUpperCase())
+          }));
+        parsedPuzzle.id = `ai-d${diff}-${Date.now()}`;
+
+        const nextVariant = state.boardVariant + 1;
+        state.boardVariant = nextVariant;
+        state.puzzle = parsedPuzzle;
+        const allWords = parsedPuzzle.categories.flatMap(c => c.words);
+        state.remainingWords = seededShuffle(allWords, `ai-${Date.now()}`);
+        state.selectedWords = [];
+        state.solvedTiers = [];
+        state.mistakesLeft = 4;
+        state.guessHistory = [];
+        state.status = "playing";
+
+        saveCurrentBoardState();
+        renderAll();
+        showToast(`Fresh ${diff}/5 AI board ready!`);
+      } else {
+        // Graceful fallback to next curated board if offline/throttled
+        const nextVariant = state.boardVariant + 1;
+        loadPuzzleFor(state.difficulty, nextVariant);
+        showToast("Loaded next curated board!");
+      }
+    }
+
+    function validatePuzzle(p) {
+      if (!p || !Array.isArray(p.categories) || p.categories.length !== 4) return false;
+      const seen = new Set();
+      for (const c of p.categories) {
+        if (!c.title || !Array.isArray(c.words) || c.words.length !== 4) return false;
+        for (const w of c.words) {
+          const norm = String(w).trim().toUpperCase();
+          if (!norm || seen.has(norm)) return false;
+          seen.add(norm);
+        }
+      }
+      return seen.size === 16;
+    }
+
+    function updateAILoadingUI(loading) {
+      const spinner = document.getElementById("ai-spinner");
+      const sparkle = document.getElementById("ai-sparkle");
+      const btn = document.getElementById("btn-ai-gen");
+      if (loading) {
+        spinner.classList.remove("hidden");
+        sparkle.classList.add("hidden");
+        btn.disabled = true;
+        btn.classList.add("opacity-75");
+      } else {
+        spinner.classList.add("hidden");
+        sparkle.classList.remove("hidden");
+        btn.disabled = false;
+        btn.classList.remove("opacity-75");
+      }
+    }
+
+    /**
+     * ============================================================================
+     * GAMEPLAY INTERACTIONS
+     * ============================================================================
+     */
+    function toggleWordSelection(word) {
+      if (state.status !== "playing") return;
+      const idx = state.selectedWords.indexOf(word);
+      if (idx !== -1) {
+        state.selectedWords.splice(idx, 1);
+      } else {
+        if (state.selectedWords.length >= 4) return;
+        state.selectedWords.push(word);
+      }
+      renderGrid();
+      renderControls();
+    }
+
+    function deselectAll() {
+      state.selectedWords = [];
+      renderGrid();
+      renderControls();
+    }
+
+    function shuffleRemaining() {
+      if (state.status !== "playing") return;
+      const arr = [...state.remainingWords];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      state.remainingWords = arr;
+      renderGrid();
+    }
+
+    function isDuplicateGuess(selected) {
+      const sortedSel = [...selected].sort().join("|");
+      return state.guessHistory.some(prevGuessWords => {
+        if (!prevGuessWords.words) return false;
+        return [...prevGuessWords.words].sort().join("|") === sortedSel;
+      });
+    }
+
+    async function submitGuess() {
+      if (state.status !== "playing" || state.selectedWords.length !== 4) return;
+
+      // 1. Check duplicate guess
+      if (isDuplicateGuess(state.selectedWords)) {
+        showToast("Already guessed!");
+        return;
+      }
+
+      // 2. Hop animation on selected tiles
+      const tileEls = document.querySelectorAll(".word-tile.selected");
+      tileEls.forEach((el, i) => {
+        setTimeout(() => {
+          el.classList.add("animate-hop");
+        }, i * 65);
+      });
+
+      await new Promise(r => setTimeout(r, 420));
+
+      // 3. Map selected words to their category tiers
+      const wordToCat = {};
+      state.puzzle.categories.forEach(cat => {
+        cat.words.forEach(w => {
+          wordToCat[w] = cat;
+        });
+      });
+
+      const tiersOfGuess = state.selectedWords.map(w => wordToCat[w].tier);
+      state.guessHistory.push({
+        words: [...state.selectedWords],
+        tiers: tiersOfGuess
+      });
+
+      // Count frequency per tier
+      const counts = {};
+      tiersOfGuess.forEach(t => {
+        counts[t] = (counts[t] || 0) + 1;
+      });
+
+      const matchedTierStr = Object.keys(counts).find(t => counts[t] === 4);
+
+      if (matchedTierStr !== undefined) {
+        // CORRECT GROUP!
+        const matchedTier = Number(matchedTierStr);
+        const solvedCat = state.puzzle.categories.find(c => c.tier === matchedTier);
+        state.solvedTiers.push(solvedCat);
+        state.remainingWords = state.remainingWords.filter(w => !solvedCat.words.includes(w));
+        state.selectedWords = [];
+
+        if (state.solvedTiers.length === 4) {
+          state.status = "won";
+          recordGameStat(true);
+          saveCurrentBoardState();
+          renderAll();
+          setTimeout(() => openResultsModal(), 650);
+        } else {
+          saveCurrentBoardState();
+          renderAll();
+        }
+      } else {
+        // INCORRECT GROUP
+        const isOneAway = Object.values(counts).includes(3);
+        state.mistakesLeft = Math.max(0, state.mistakesLeft - 1);
+
+        // Shake selected tiles
+        const currentSelectedEls = document.querySelectorAll(".word-tile.selected");
+        currentSelectedEls.forEach(el => {
+          el.classList.remove("animate-hop");
+          el.classList.add("animate-shake");
+        });
+
+        renderMistakes();
+
+        if (state.mistakesLeft === 0) {
+          showToast("Next time!");
+          await new Promise(r => setTimeout(r, 750));
+          // Reveal remaining unsolved categories in tier order
+          const solvedTierIds = new Set(state.solvedTiers.map(c => c.tier));
+          const unsolved = state.puzzle.categories
+            .filter(c => !solvedTierIds.has(c.tier))
+            .sort((a, b) => a.tier - b.tier);
+
+          state.solvedTiers.push(...unsolved);
+          state.remainingWords = [];
+          state.selectedWords = [];
+          state.status = "lost";
+          recordGameStat(false);
+          saveCurrentBoardState();
+          renderAll();
+          setTimeout(() => openResultsModal(), 800);
+        } else {
+          if (isOneAway) {
+            showToast("One away...");
+          }
+          saveCurrentBoardState();
+          setTimeout(() => {
+            document.querySelectorAll(".word-tile").forEach(el => el.classList.remove("animate-shake"));
+          }, 450);
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * RENDERING
+     * ============================================================================
+     */
+    function renderAll() {
+      document.getElementById("header-date").textContent = formatDisplayDate(state.dateKey);
+
+      // Update Difficulty Tabs
+      document.querySelectorAll(".diff-tab").forEach(btn => {
+        const d = Number(btn.dataset.diff);
+        if (d === state.difficulty) {
+          btn.className = "diff-tab px-2.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5 bg-[#121212] text-white shadow-sm";
+        } else {
+          btn.className = "diff-tab px-2.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5 bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-100";
+        }
+      });
+
+      // Badge & Description
+      const badge = document.getElementById("puzzle-badge");
+      badge.textContent = state.boardVariant === 0 ? "Daily Board" : `Bonus #${state.boardVariant}`;
+      document.getElementById("diff-description").textContent = DIFFICULTY_META[state.difficulty].desc;
+
+      renderSolvedCategories();
+      renderGrid();
+      renderMistakes();
+      renderControls();
+    }
+
+    function renderSolvedCategories() {
+      const container = document.getElementById("solved-container");
+      container.innerHTML = "";
+
+      state.solvedTiers.forEach(cat => {
+        const banner = document.createElement("div");
+        banner.className = `tier-${cat.tier} w-full rounded-lg py-3.5 px-4 text-center flex flex-col items-center justify-center animate-banner shadow-xs`;
+        banner.innerHTML = `
+          <div class="font-extrabold text-sm sm:text-base tracking-wide text-[#121212] uppercase">${escapeHTML(cat.title)}</div>
+          <div class="text-xs sm:text-sm font-medium text-[#121212]/90 uppercase mt-0.5">${cat.words.map(escapeHTML).join(", ")}</div>
+        `;
+        container.appendChild(banner);
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("grid-container");
+      grid.innerHTML = "";
+
+      if (state.remainingWords.length === 0) {
+        grid.classList.add("hidden");
+        return;
+      }
+      grid.classList.remove("hidden");
+
+      state.remainingWords.forEach(word => {
+        const isSelected = state.selectedWords.includes(word);
+        const btn = document.createElement("button");
+        btn.type = "button";
+
+        // Responsive font sizing for longer phrases
+        let textSizeClass = "text-xs sm:text-base";
+        if (word.length >= 12) textSizeClass = "text-[10px] sm:text-xs";
+        else if (word.length >= 9) textSizeClass = "text-[11px] sm:text-sm";
+
+        btn.className = `word-tile ${isSelected ? "selected" : ""} h-16 sm:h-20 rounded-lg px-1.5 flex items-center justify-center text-center font-extrabold uppercase tracking-tight leading-tight cursor-pointer ${textSizeClass}`;
+        btn.textContent = word;
+        btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+        btn.addEventListener("click", () => toggleWordSelection(word));
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderMistakes() {
+      const mistakesBar = document.getElementById("mistakes-bar");
+      const dotsContainer = document.getElementById("mistakes-dots");
+
+      if (state.status !== "playing") {
+        mistakesBar.classList.add("hidden");
+        return;
+      }
+      mistakesBar.classList.remove("hidden");
+
+      dotsContainer.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const dot = document.createElement("span");
+        if (i < state.mistakesLeft) {
+          dot.className = "w-3.5 h-3.5 rounded-full bg-[#5a594e] transition-all duration-300 scale-100";
+        } else {
+          dot.className = "w-3.5 h-3.5 rounded-full bg-neutral-200 transition-all duration-300 scale-75";
+        }
+        dotsContainer.appendChild(dot);
+      }
+    }
+
+    function renderControls() {
+      const controlsBar = document.getElementById("controls-bar");
+      const postgameBar = document.getElementById("postgame-bar");
+      const btnDeselect = document.getElementById("btn-deselect");
+      const btnSubmit = document.getElementById("btn-submit");
+      const btnNextDiff = document.getElementById("btn-play-next-diff");
+
+      if (state.status !== "playing") {
+        controlsBar.classList.add("hidden");
+        postgameBar.classList.remove("hidden");
+        postgameBar.classList.add("flex");
+
+        if (state.difficulty < 5) {
+          btnNextDiff.classList.remove("hidden");
+          btnNextDiff.textContent = `Try ${state.difficulty + 1}/5 Difficulty →`;
+        } else {
+          btnNextDiff.classList.add("hidden");
+        }
+        return;
+      }
+
+      controlsBar.classList.remove("hidden");
+      postgameBar.classList.add("hidden");
+      postgameBar.classList.remove("flex");
+
+      const selCount = state.selectedWords.length;
+
+      // Deselect All button state
+      if (selCount > 0) {
+        btnDeselect.disabled = false;
+        btnDeselect.className = "px-5 py-2.5 rounded-full border border-[#121212] text-sm font-semibold text-[#121212] hover:bg-neutral-100 active:scale-95 transition cursor-pointer";
+      } else {
+        btnDeselect.disabled = true;
+        btnDeselect.className = "px-5 py-2.5 rounded-full border border-neutral-300 text-sm font-semibold text-neutral-400 disabled:cursor-not-allowed transition";
+      }
+
+      // Submit button state
+      if (selCount === 4) {
+        btnSubmit.disabled = false;
+        btnSubmit.className = "px-6 py-2.5 rounded-full bg-[#121212] border border-[#121212] text-sm font-semibold text-white hover:bg-neutral-800 active:scale-95 transition cursor-pointer";
+      } else {
+        btnSubmit.disabled = true;
+        btnSubmit.className = "px-6 py-2.5 rounded-full border border-neutral-300 text-sm font-semibold text-neutral-400 disabled:cursor-not-allowed transition";
+      }
+    }
+
+    /**
+     * ============================================================================
+     * MODALS, TOASTS & CLIPBOARD SHARING
+     * ============================================================================
+     */
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const inner = document.getElementById("toast-inner");
+      inner.textContent = msg;
+      toast.classList.remove("hidden", "toast-active");
+      void toast.offsetWidth; // trigger reflow
+      toast.classList.add("toast-active");
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("toast-active");
+      }, 2150);
+    }
+
+    function openResultsModal() {
+      const modal = document.getElementById("modal-results");
+      const headline = document.getElementById("result-headline");
+      const subline = document.getElementById("result-subline");
+      const emojiGrid = document.getElementById("emoji-grid");
+
+      if (state.status === "won") {
+        const titles = ["Genius!", "Magnificent!", "Impressive!", "Splendid!", "Phew!"];
+        const mistakesMade = 4 - state.mistakesLeft;
+        headline.textContent = titles[Math.min(mistakesMade, titles.length - 1)];
+      } else if (state.status === "lost") {
+        headline.textContent = "Next Time!";
+      } else {
+        headline.textContent = "In Progress";
+      }
+
+      const boardLabel = state.boardVariant === 0 ? "Daily" : `Bonus #${state.boardVariant}`;
+      subline.textContent = `Connections ${boardLabel} (${formatDisplayDate(state.dateKey)}) • Difficulty ${state.difficulty}/5`;
+
+      // Render emoji history rows
+      emojiGrid.innerHTML = "";
+      if (state.guessHistory.length === 0) {
+        emojiGrid.innerHTML = `<span class="text-xs text-neutral-400 tracking-normal">Make guesses to build your share grid!</span>`;
+      } else {
+        state.guessHistory.forEach(entry => {
+          const row = document.createElement("div");
+          row.textContent = entry.tiers.map(t => TIER_EMOJIS[t]).join("");
+          emojiGrid.appendChild(row);
+        });
+      }
+
+      // Stats
+      const stats = loadStats();
+      document.getElementById("stat-played").textContent = stats.played;
+      document.getElementById("stat-winpct").textContent = stats.played > 0 ? `${Math.round((stats.won / stats.played) * 100)}%` : "0%";
+      document.getElementById("stat-streak").textContent = stats.streak;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeResultsModal() {
+      const modal = document.getElementById("modal-results");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function shareResultsToClipboard() {
+      const boardLabel = state.boardVariant === 0 ? "Daily" : `Bonus #${state.boardVariant}`;
+      const header = `Connections ${boardLabel} • ${formatDisplayDate(state.dateKey)}\nDifficulty: ${DIFFICULTY_META[state.difficulty].name}`;
+      const rows = state.guessHistory.map(entry => entry.tiers.map(t => TIER_EMOJIS[t]).join("")).join("\n");
+      const shareText = `${header}\n${rows}`;
+
+      const textarea = document.createElement("textarea");
+      textarea.value = shareText;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied results to clipboard!");
+      } catch (e) {
+        showToast("Unable to copy");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /**
+     * ============================================================================
+     * EVENT LISTENERS & INITIALIZATION
+     * ============================================================================
+     */
+    window.addEventListener("DOMContentLoaded", () => {
+      // Difficulty tabs
+      document.querySelectorAll(".diff-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const diff = Number(btn.dataset.diff);
+          loadPuzzleFor(diff, 0);
+        });
+      });
+
+      // Gameplay buttons
+      document.getElementById("btn-shuffle").addEventListener("click", shuffleRemaining);
+      document.getElementById("btn-deselect").addEventListener("click", deselectAll);
+      document.getElementById("btn-submit").addEventListener("click", submitGuess);
+
+      // Next board / AI Fresh buttons
+      document.getElementById("btn-new-random").addEventListener("click", () => {
+        loadPuzzleFor(state.difficulty, state.boardVariant + 1);
+        showToast(`Loaded Bonus Board #${state.boardVariant}`);
+      });
+
+      document.getElementById("btn-ai-gen").addEventListener("click", generateAIPuzzle);
+
+      // Postgame & Modals
+      document.getElementById("btn-open-summary").addEventListener("click", openResultsModal);
+      document.getElementById("btn-results").addEventListener("click", openResultsModal);
+      document.getElementById("close-results").addEventListener("click", closeResultsModal);
+      document.getElementById("btn-share").addEventListener("click", shareResultsToClipboard);
+
+      document.getElementById("btn-modal-next").addEventListener("click", () => {
+        closeResultsModal();
+        loadPuzzleFor(state.difficulty, state.boardVariant + 1);
+      });
+
+      document.getElementById("btn-play-next-diff").addEventListener("click", () => {
+        if (state.difficulty < 5) {
+          loadPuzzleFor(state.difficulty + 1, 0);
+        }
+      });
+
+      // Help modal
+      const helpModal = document.getElementById("modal-help");
+      document.getElementById("btn-help").addEventListener("click", () => {
+        helpModal.classList.remove("hidden");
+        helpModal.classList.add("flex");
+      });
+      document.getElementById("close-help").addEventListener("click", () => {
+        helpModal.classList.add("hidden");
+        helpModal.classList.remove("flex");
+      });
+
+      // Backdrop click closes modals
+      [document.getElementById("modal-results"), helpModal].forEach(modal => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+          }
+        });
+      });
+
+      // Start on Difficulty 3/5 (Classic NYT Standard) for today's date
+      loadPuzzleFor(3, 0);
+    });
+  </script>
+</body>
+</html>
